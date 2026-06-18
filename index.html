@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Системное предупреждение</title>
+    <style>
+        /* ===== БАЗОВЫЕ СТИЛИ ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            touch-action: manipulation;
+        }
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 400px;
+            padding: 30px 24px;
+            height: 100%;
+            background: #ffffff;
+            text-align: center;
+            transition: opacity 0.5s ease;
+        }
+        .screen.active {
+            display: flex;
+        }
+        /* ===== ОБЩИЕ ЭЛЕМЕНТЫ ===== */
+        .icon-big {
+            font-size: 48px;
+            font-weight: 300;
+            color: #000000;
+            margin-bottom: 8px;
+            letter-spacing: 2px;
+        }
+        h2 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #000000;
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+        .sub {
+            font-size: 16px;
+            color: #3a3a3c;
+            margin-bottom: 18px;
+        }
+        .btn {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 14px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #000000;
+            color: #ffffff;
+            width: 100%;
+            margin-top: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .btn:active {
+            opacity: 0.6;
+            transform: scale(0.97);
+        }
+        .btn-disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 4px;
+            background: #e5e5ea;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 16px 0 12px;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #007aff;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        .file-list {
+            width: 100%;
+            max-height: 150px;
+            overflow-y: auto;
+            background: #f8f8fc;
+            border-radius: 16px;
+            padding: 8px 14px;
+            margin: 8px 0 12px;
+            text-align: left;
+            font-family: 'SF Mono', monospace;
+            font-size: 13px;
+            color: #000000;
+            border: 1px solid #e5e5ea;
+        }
+        .file-item {
+            padding: 4px 0;
+            border-bottom: 1px solid #e5e5ea;
+        }
+        .file-item:last-child { border-bottom: none; }
+        .status-text {
+            font-size: 16px;
+            font-weight: 500;
+            color: #000000;
+            margin: 4px 0 2px;
+        }
+        .status-sub {
+            font-size: 14px;
+            color: #8e8e93;
+            margin-bottom: 6px;
+        }
+        .threat-item {
+            padding: 4px 0;
+            border-bottom: 1px solid #e5e5ea;
+            color: #ff3b30;
+        }
+        .final-details {
+            background: #fef2f0;
+            border-radius: 16px;
+            padding: 16px;
+            width: 100%;
+            margin: 14px 0;
+            font-size: 14px;
+            color: #000000;
+            text-align: left;
+            border: 1px solid #ffd1cc;
+        }
+        .final-details span {
+            color: #ff3b30;
+            font-weight: 600;
+        }
+        /* ===== ЧЁРНЫЙ ЭКРАН ===== */
+        #blackScreen {
+            background: #000000;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+        }
+        #blackScreen.active {
+            display: flex;
+        }
+        #blackScreen .black-text {
+            font-size: 20px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            color: #ffffff;
+            animation: pulse 1s infinite alternate;
+        }
+        @keyframes pulse {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+        /* ===== ГЛИТЧ-ОВЕРЛЕЙ ===== */
+        .glitch-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            background: repeating-linear-gradient(0deg, rgba(0,0,0,0.02) 0px, rgba(0,0,0,0.02) 2px, transparent 2px, transparent 6px);
+            z-index: 9999;
+            animation: glitchFlick 0.1s infinite alternate;
+        }
+        @keyframes glitchFlick {
+            0% { opacity: 0.1; }
+            100% { opacity: 0.4; }
+        }
+        .shake {
+            animation: shakeAnim 0.15s infinite alternate;
+        }
+        @keyframes shakeAnim {
+            0% { transform: translate(-1px, 1px) rotate(-0.2deg); }
+            100% { transform: translate(1px, -1px) rotate(0.2deg); }
+        }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #f8f8fc; }
+        ::-webkit-scrollbar-thumb { background: #c6c6c8; border-radius: 10px; }
+        @media (max-width: 420px) {
+            .screen { padding: 20px 16px; }
+            h2 { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="glitch-overlay"></div>
+
+    <!-- ===== ЭКРАН 1: ПРЕДУПРЕЖДЕНИЕ ===== -->
+    <div id="warningScreen" class="screen active">
+        <div class="icon-big">!</div>
+        <h2>Критическая угроза</h2>
+        <div class="sub">Ваше устройство заражено</div>
+        <div style="background:#fef2f0; border-radius:16px; padding:16px; width:100%; text-align:left; border-left:5px solid #ff3b30; margin:10px 0 16px;">
+            <strong style="color:#ff3b30;">Обнаружена вредоносная активность.</strong><br>
+            Все личные данные (фото, контакты, сообщения) будут <strong>автоматически удалены</strong> через <span id="countdownTimer" style="color:#ff3b30; font-weight:bold;">5</span> секунд.
+        </div>
+        <div class="status-sub" style="color:#8e8e93;">Для предотвращения потери данных нажмите "Защитить"</div>
+        <button class="btn" id="btnProtect">Защитить</button>
+        <button class="btn" id="btnIgnore" style="background:#e5e5ea; color:#000000;">Отмена</button>
+    </div>
+
+    <!-- ===== ЭКРАН 2: СКАНИРОВАНИЕ ===== -->
+    <div id="scanScreen" class="screen">
+        <div class="icon-big" style="color:#007aff;">*</div>
+        <h2 style="color:#007aff;">Сканирование</h2>
+        <div class="sub">Поиск угроз...</div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="scanFill"></div>
+        </div>
+        <div class="status-text" id="scanStatus">Инициализация...</div>
+        <div class="file-list" id="scanFileList">
+            <div class="file-item">—</div>
+        </div>
+        <div class="status-sub" id="scanStats">Файлов проверено: 0</div>
+        <button class="btn btn-disabled">Сканирование выполняется...</button>
+    </div>
+
+    <!-- ===== ЭКРАН 3: УГРОЗЫ ===== -->
+    <div id="threatScreen" class="screen">
+        <div class="icon-big" style="color:#ff3b30;">#</div>
+        <h2 style="color:#ff3b30;">Обнаружены угрозы</h2>
+        <div class="sub">Найдено <span id="threatCount" style="color:#ff3b30;font-weight:bold;">0</span> объектов</div>
+        <div class="file-list" id="threatList" style="color:#ff3b30;"></div>
+        <div style="background:#fef2f0; border-radius:12px; padding:12px; width:100%; text-align:left; margin:8px 0;">
+            <strong>Рекомендуется немедленное удаление</strong>
+        </div>
+        <button class="btn btn-disabled" style="background:#000000;">Удаление запущено автоматически...</button>
+    </div>
+
+    <!-- ===== ЭКРАН 4: УДАЛЕНИЕ ===== -->
+    <div id="deleteScreen" class="screen">
+        <div class="icon-big" style="color:#ff3b30;">-</div>
+        <h2 style="color:#ff3b30;">Удаление данных</h2>
+        <div class="sub">Процесс необратим</div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="deleteFill"></div>
+        </div>
+        <div class="status-text" id="deleteStatus">Подготовка...</div>
+        <div class="file-list" id="deleteFileList">
+            <div class="file-item">—</div>
+        </div>
+        <div class="status-sub" id="deleteStats">Удалено файлов: 0</div>
+        <button class="btn btn-disabled">Идёт удаление...</button>
+    </div>
+
+    <!-- ===== ЧЁРНЫЙ ЭКРАН (10 секунд) ===== -->
+    <div id="blackScreen">
+        <div class="black-text">ДАННЫЕ УДАЛЯЮТСЯ</div>
+        <div style="margin-top:20px; font-size:14px; color:#555; letter-spacing:1px;">Пожалуйста, подождите...</div>
+    </div>
+
+    <!-- ===== ЭКРАН 5: ФИНАЛ (после чёрного) ===== -->
+    <div id="finalScreen" class="screen">
+        <div class="icon-big" style="color:#ff3b30;">X</div>
+        <h2 style="color:#ff3b30;">Данные уничтожены</h2>
+        <div class="sub">Восстановление невозможно</div>
+        <div class="final-details">
+            <p><span>Отчёт об удалении:</span></p>
+            <p>• Удалено файлов: <span id="finalFiles">0</span></p>
+            <p>• Повреждено разделов: <span>4</span></p>
+            <p>• Модель: <span id="deviceModel">iPhone 13</span></p>
+            <p>• iOS версия: <span id="iosVersion">16.5</span></p>
+            <p>• Серийный номер: <span id="serialNumber">F17L9X8K4M2P</span></p>
+            <p>• IMEI: <span id="imei">35 123456 789012 3</span></p>
+            <p>• MAC-адрес: <span id="fakeMac">XX:XX:XX:XX:XX:XX</span></p>
+            <p style="margin-top:10px; color:#ff3b30;">Все фотографии, контакты, сообщения и заметки <strong>уничтожены</strong>.</p>
+        </div>
+        <button class="btn" id="btnRestart" style="background:#000000;">Попробовать восстановить</button>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            // ===== ПОЛНОЭКРАННЫЙ РЕЖИМ =====
+            function goFullscreen() {
+                const el = document.documentElement;
+                if (el.requestFullscreen) {
+                    el.requestFullscreen().catch(() => {});
+                } else if (el.webkitRequestFullscreen) {
+                    el.webkitRequestFullscreen();
+                } else if (el.msRequestFullscreen) {
+                    el.msRequestFullscreen();
+                }
+                window.scrollTo(0, 1);
+            }
+
+            document.addEventListener('touchstart', function firstTouch() {
+                goFullscreen();
+                document.removeEventListener('touchstart', firstTouch);
+            }, { passive: true });
+
+            document.addEventListener('click', function firstClick() {
+                goFullscreen();
+                document.removeEventListener('click', firstClick);
+            }, { passive: true });
+
+            // ===== ЗВУКИ =====
+            let audioCtx = null;
+            function playTone(freq, duration, vol = 0.3, type = 'square') {
+                try {
+                    if (!audioCtx) audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type;
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration / 1000);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + duration / 1000);
+                } catch(e) {}
+            }
+            function playBeep() { playTone(800, 120, 0.3); }
+            function playError() { playTone(200, 300, 0.4, 'sawtooth'); setTimeout(() => playTone(150, 400, 0.5, 'sawtooth'), 200); }
+            function playSuccess() { playTone(1200, 150, 0.4); setTimeout(() => playTone(1500, 150, 0.4), 180); }
+
+            function vibrate(pattern) { if (navigator.vibrate) navigator.vibrate(pattern); }
+
+            // ===== УПРАВЛЕНИЕ ЭКРАНАМИ =====
+            const screens = {
+                warning: document.getElementById('warningScreen'),
+                scan: document.getElementById('scanScreen'),
+                threat: document.getElementById('threatScreen'),
+                delete: document.getElementById('deleteScreen'),
+                final: document.getElementById('finalScreen')
+            };
+            const blackScreen = document.getElementById('blackScreen');
+
+            function showScreen(name) {
+                Object.keys(screens).forEach(key => { screens[key].classList.remove('active'); });
+                if (name === 'black') {
+                    blackScreen.classList.add('active');
+                    Object.keys(screens).forEach(key => { screens[key].classList.remove('active'); });
+                    document.body.classList.remove('shake');
+                    return;
+                }
+                blackScreen.classList.remove('active');
+                screens[name].classList.add('active');
+                document.body.classList.toggle('shake', name === 'warning' || name === 'final');
+            }
+
+            // ===== ГЕНЕРАТОРЫ ФАЛЬШИВЫХ ДАННЫХ =====
+            function randomMAC() {
+                const hex = '0123456789ABCDEF';
+                let mac = '';
+                for (let i = 0; i < 6; i++) {
+                    let part = '';
+                    for (let j = 0; j < 2; j++) part += hex[Math.floor(Math.random() * 16)];
+                    mac += (i ? ':' : '') + part;
+                }
+                return mac;
+            }
+            function randomIMEI() {
+                let imei = '';
+                for (let i = 0; i < 15; i++) {
+                    imei += Math.floor(Math.random() * 10);
+                    if (i === 1 || i === 6 || i === 10) imei += ' ';
+                }
+                return imei;
+            }
+            function randomSerial() {
+                const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+                let serial = '';
+                for (let i = 0; i < 12; i++) {
+                    serial += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+                return serial;
+            }
+
+            // Вставляем сгенерированные данные в финальный экран
+            document.getElementById('fakeMac').textContent = randomMAC();
+            document.getElementById('imei').textContent = randomIMEI();
+            document.getElementById('serialNumber').textContent = randomSerial();
+
+            // Фиксированные данные для iPhone 13
+            document.getElementById('deviceModel').textContent = 'iPhone 13';
+            document.getElementById('iosVersion').textContent = '16.5';
+
+            // ===== АВТОМАТИЧЕСКИЙ СЦЕНАРИЙ =====
+            let timerInterval = null;
+            let scanInterval = null;
+            let deleteInterval = null;
+            let finalDeletedFiles = 0;
+
+            // Этап 1: предупреждение с обратным отсчётом
+            let countdown = 5;
+            const cdSpan = document.getElementById('countdownTimer');
+
+            function startCountdown() {
+                if (timerInterval) clearInterval(timerInterval);
+                countdown = 5;
+                cdSpan.textContent = countdown;
+                timerInterval = setInterval(() => {
+                    countdown--;
+                    cdSpan.textContent = countdown;
+                    playBeep();
+                    if (countdown <= 0) {
+                        clearInterval(timerInterval);
+                        showScreen('scan');
+                        startScan();
+                    }
+                }, 1000);
+            }
+
+            document.getElementById('btnProtect').addEventListener('click', function() {
+                clearInterval(timerInterval);
+                showScreen('scan');
+                startScan();
+            });
+            document.getElementById('btnIgnore').addEventListener('click', function() {
+                playError();
+                alert('Отмена невозможна. Процесс уже запущен.');
+                clearInterval(timerInterval);
+                showScreen('scan');
+                startScan();
+            });
+
+            // Этап 2: сканирование
+            function startScan() {
+                let progress = 0;
+                let scanned = 0;
+                let fileIndex = 0;
+                const fill = document.getElementById('scanFill');
+                const status = document.getElementById('scanStatus');
+                const fileList = document.getElementById('scanFileList');
+                const stats = document.getElementById('scanStats');
+
+                fileList.innerHTML = '<div class="file-item">Сканирование запущено...</div>';
+                status.textContent = 'Инициализация...';
+                stats.textContent = 'Файлов проверено: 0';
+
+                if (scanInterval) clearInterval(scanInterval);
+                scanInterval = setInterval(() => {
+                    progress += 0.5 + Math.random() * 2;
+                    if (progress > 100) progress = 100;
+                    fill.style.width = progress + '%';
+
+                    const fileNames = [
+                        'system32/config/Software', 'Users/Admin/AppData/Local/Temp/...',
+                        'Windows/System32/drivers/etc/hosts', 'Program Files/Common Files/...',
+                        'bootmgr', 'pagefile.sys', 'swapfile.sys', 'ntuser.dat',
+                        'Desktop/private_photo.jpg', 'Documents/bank_statement.pdf',
+                        'Downloads/secret_key.txt', 'Music/recording.mp3',
+                        'Pictures/vacation_2025.png', 'Videos/movie.mp4',
+                        'Android/data/com.whatsapp/files/...', 'Library/Messages/chat.db',
+                        'iCloud/backup/encrypted.zip', 'System Volume Information/...',
+                        'Windows/System32/config/SAM', 'Windows/System32/config/SECURITY',
+                        'Photos/IMG_1234.heic', 'Contacts/address_book.vcf', 'Messages/sms.db',
+                        'Notes/private_note.txt', 'Calendar/events.ics', 'Reminders/list.json',
+                        'VoiceMemos/recording.m4a', 'Downloads/app.ipa', 'Documents/work.xlsx',
+                        'Desktop/screenshot.png'
+                    ];
+                    let fname = fileNames[fileIndex % fileNames.length];
+                    if (Math.random() > 0.6) fname = '/system/' + fname;
+                    else if (Math.random() > 0.6) fname = 'C:\\' + fname;
+                    const item = document.createElement('div');
+                    item.className = 'file-item';
+                    item.textContent = fname;
+                    fileList.appendChild(item);
+                    if (fileList.children.length > 12) fileList.removeChild(fileList.firstChild);
+                    fileList.scrollTop = fileList.scrollHeight;
+                    fileIndex++;
+
+                    scanned += Math.floor(Math.random() * 4) + 1;
+                    stats.textContent = 'Файлов проверено: ' + scanned;
+
+                    if (progress < 30) status.textContent = 'Анализ системных областей...';
+                    else if (progress < 60) status.textContent = 'Проверка пользовательских данных...';
+                    else if (progress < 85) status.textContent = 'Поиск скрытых угроз...';
+                    else status.textContent = 'Завершение сканирования...';
+
+                    if (Math.random() > 0.8) playTone(400 + Math.random() * 400, 60, 0.1);
+                    if (progress % 10 < 2) vibrate(30);
+
+                    if (progress >= 100) {
+                        clearInterval(scanInterval);
+                        status.textContent = 'Сканирование завершено';
+                        playSuccess();
+                        vibrate([100, 100, 100]);
+                        setTimeout(() => {
+                            showThreatScreen();
+                        }, 800);
+                    }
+                }, 200);
+            }
+
+            // Этап 3: угрозы
+            function showThreatScreen() {
+                showScreen('threat');
+                const list = document.getElementById('threatList');
+                const countSpan = document.getElementById('threatCount');
+                const num = Math.floor(Math.random() * 80) + 40;
+                countSpan.textContent = num;
+                list.innerHTML = '';
+                const threats = [
+                    'Trojan.Generic.2', 'Worm.Win32.AutoRun', 'Ransomware.Crypter',
+                    'Backdoor.Andromeda', 'Spyware.Keylogger', 'Adware.Popup',
+                    'Rootkit.Agent', 'Bootkit.MBR', 'FileInfector.Virus',
+                    'Macro.Malware', 'Exploit.CVE-2025-1234', 'PUP.Optional',
+                    'Trojan.Bankfox', 'Worm.SpyEye', 'Ransomware.WannaCry'
+                ];
+                let shown = 0;
+                while (shown < Math.min(num, 35)) {
+                    const name = threats[Math.floor(Math.random() * threats.length)] + (Math.random() > 0.5 ? '.gen' : '');
+                    const path = Math.random() > 0.5 ? 'C:\\Windows\\System32\\' : '/system/bin/';
+                    const item = document.createElement('div');
+                    item.className = 'threat-item';
+                    item.textContent = '[УГРОЗА] ' + name + '   ( ' + path + ' )';
+                    list.appendChild(item);
+                    shown++;
+                }
+                playError();
+                vibrate([200, 100, 200, 100, 300]);
+
+                // Автоматически переходим к удалению через 4 секунды
+                setTimeout(() => {
+                    showScreen('delete');
+                    startDelete();
+                }, 4000);
+            }
+
+            // Этап 4: удаление
+            function startDelete() {
+                let progress = 0;
+                let deleted = 0;
+                let fileIndex = 0;
+                const fill = document.getElementById('deleteFill');
+                const status = document.getElementById('deleteStatus');
+                const fileList = document.getElementById('deleteFileList');
+                const stats = document.getElementById('deleteStats');
+
+                fileList.innerHTML = '<div class="file-item">Начинаем удаление...</div>';
+                status.textContent = 'Подготовка...';
+                stats.textContent = 'Удалено файлов: 0';
+
+                const fileNames = [
+                    'system32/config/Software', 'Users/Admin/AppData/Local/Temp/...',
+                    'Windows/System32/drivers/etc/hosts', 'Program Files/Common Files/...',
+                    'bootmgr', 'pagefile.sys', 'swapfile.sys', 'ntuser.dat',
+                    'Desktop/private_photo.jpg', 'Documents/bank_statement.pdf',
+                    'Downloads/secret_key.txt', 'Music/recording.mp3',
+                    'Pictures/vacation_2025.png', 'Videos/movie.mp4',
+                    'Android/data/com.whatsapp/files/...', 'Library/Messages/chat.db',
+                    'iCloud/backup/encrypted.zip', 'System Volume Information/...',
+                    'Windows/System32/config/SAM', 'Windows/System32/config/SECURITY',
+                    'Photos/IMG_1234.heic', 'Contacts/address_book.vcf', 'Messages/sms.db',
+                    'Notes/private_note.txt', 'Calendar/events.ics', 'Reminders/list.json',
+                    'VoiceMemos/recording.m4a', 'Downloads/app.ipa', 'Documents/work.xlsx',
+                    'Desktop/screenshot.png'
+                ];
+
+                if (deleteInterval) clearInterval(deleteInterval);
+                deleteInterval = setInterval(() => {
+                    progress += 0.8 + Math.random() * 2.5;
+                    if (progress > 100) progress = 100;
+                    fill.style.width = progress + '%';
+
+                    let fname = fileNames[fileIndex % fileNames.length];
+                    if (Math.random() > 0.5) fname = '/private/' + fname;
+                    const item = document.createElement('div');
+                    item.className = 'file-item';
+                    item.textContent = '[УДАЛЕНО] ' + fname;
+                    fileList.appendChild(item);
+                    if (fileList.children.length > 14) fileList.removeChild(fileList.firstChild);
+                    fileList.scrollTop = fileList.scrollHeight;
+                    fileIndex++;
+
+                    deleted += Math.floor(Math.random() * 6) + 2;
+                    stats.textContent = 'Удалено файлов: ' + deleted;
+
+                    if (progress < 25) status.textContent = 'Стирание системных данных...';
+                    else if (progress < 50) status.textContent = 'Удаление пользовательских файлов...';
+                    else if (progress < 75) status.textContent = 'Очистка кэша и временных данных...';
+                    else status.textContent = 'Завершение удаления...';
+
+                    if (Math.random() > 0.7) playTone(300 + Math.random() * 500, 80, 0.15);
+                    if (progress % 10 < 2) vibrate(40);
+
+                    if (progress >= 100) {
+                        clearInterval(deleteInterval);
+                        status.textContent = 'Удаление завершено';
+                        finalDeletedFiles = deleted;
+                        playError();
+                        vibrate([300, 100, 300]);
+                        // Показываем чёрный экран на 10 секунд
+                        showScreen('black');
+                        // Звук финального удаления
+                        playTone(100, 800, 0.5, 'sawtooth');
+                        setTimeout(() => {
+                            // После чёрного экрана показываем финал
+                            showFinalScreen(finalDeletedFiles);
+                        }, 10000); // 10 секунд
+                    }
+                }, 180);
+            }
+
+            // Этап 5: финал
+            function showFinalScreen(deleted) {
+                document.getElementById('finalFiles').textContent = deleted || Math.floor(Math.random() * 8000) + 5000;
+                showScreen('final');
+                playError();
+                vibrate([200, 100, 200, 100, 300]);
+            }
+
+            document.getElementById('btnRestart').addEventListener('click', function() {
+                playBeep();
+                alert('Восстановление невозможно. Данные утеряны навсегда.');
+                setTimeout(() => {
+                    showScreen('warning');
+                    document.getElementById('scanFill').style.width = '0%';
+                    document.getElementById('deleteFill').style.width = '0%';
+                    document.getElementById('scanFileList').innerHTML = '<div class="file-item">—</div>';
+                    document.getElementById('deleteFileList').innerHTML = '<div class="file-item">—</div>';
+                    document.getElementById('scanStatus').textContent = 'Инициализация...';
+                    document.getElementById('deleteStatus').textContent = 'Подготовка...';
+                    document.getElementById('scanStats').textContent = 'Файлов проверено: 0';
+                    document.getElementById('deleteStats').textContent = 'Удалено файлов: 0';
+                    startCountdown();
+                }, 500);
+            });
+
+            // ===== ЗАЩИТА ОТ ЗАКРЫТИЯ =====
+            window.addEventListener('beforeunload', function(e) {
+                e.preventDefault();
+                e.returnValue = '';
+            });
+            window.addEventListener('popstate', function(e) {
+                history.pushState(null, null, location.href);
+            });
+            history.pushState(null, null, location.href);
+
+            // ===== СТАРТ =====
+            showScreen('warning');
+            startCountdown();
+            setTimeout(() => playTone(500, 150, 0.2), 300);
+            vibrate(100);
+
+        })();
+    </script>
+</body>
+</html>
